@@ -24,12 +24,13 @@ function trazar() {
   const L = cx + m, R = W - cx - m, r = movil ? 28 : Math.min(100, W * .07);
   const puntos = [];                       // [x, y] de cada nodo
   const portada = $('.hero.foto'), foto = caja($('.hero-img') || portada), b = caja($('[data-fin]'));  // el trazo termina en [data-fin]
-  let d, x = R, tope = -1e9;               // tope: altura desde la que ya puede empezar la siguiente curva
+  const P = movil ? R : W - m;             // en la portada va pegado a la orilla de la foto, no al centro
+  let d, x = portada ? P : R, tope = -1e9;               // tope: altura desde la que ya puede empezar la siguiente curva
 
   if (portada) {                           // baja por la orilla derecha de la foto
     const y0 = foto.y + foto.h * (portada.matches('.interna') ? .48 : .6);
-    puntos.push([R, y0]);
-    d = `M ${R} ${portada.matches('.interna') ? foto.y - 60 : y0}`;
+    puntos.push([P, y0]);
+    d = `M ${P} ${portada.matches('.interna') ? foto.y - 60 : y0}`;
   } else if (movil) {
     puntos.push([R, foto.y - 40]);
     d = `M ${R} ${foto.y - 40}`;

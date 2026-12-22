@@ -7,8 +7,11 @@ const burger = $('.burger'), menu = $('#menu');
 const abrir = v => { burger.setAttribute('aria-expanded', v); menu.classList.toggle('open', v); };
 burger.onclick = () => abrir(!menu.classList.contains('open'));
 menu.addEventListener('click', e => { if (e.target.closest('a')) abrir(false); });
-menu.addEventListener('click', e => e.target.closest('a') && abrir(false));
 addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { abrir(false); burger.focus(); } });
+
+/* La cápsula se adelgaza al bajar */
+const capsula = $('.top'), adelgazar = () => capsula.classList.toggle('baja', scrollY > 80);
+addEventListener('scroll', adelgazar, { passive: true }); adelgazar();
 
 /* ---------- El trazo ----------
    Se calcula a partir de la posición real de las secciones, así que se adapta a cualquier pantalla. */

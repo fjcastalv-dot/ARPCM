@@ -11,20 +11,19 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.cont
 
 /* ---------- El trazo ----------
    Se calcula a partir de la posición real de las secciones, así que se adapta a cualquier pantalla. */
-const main = $('#main'), svg = $('#trazo'), path = $('path', svg);
+const main = $('#main'), svg = $('#trazo'), path = svg && $('path', svg);
 const NS = 'http://www.w3.org/2000/svg';
 let largo = 0, mapa = [], nodos = [], actual = 0;
 
 function trazar() {
   const M = main.getBoundingClientRect(), W = M.width;
   const caja = el => { const b = el.getBoundingClientRect(); return { x: b.left - M.left, y: b.top - M.top, w: b.width, h: b.height, r: b.right - M.left, b: b.bottom - M.top }; };
-  const css = getComputedStyle(document.documentElement);
   const movil = W <= 900;
   const ancho = Math.min(40, Math.max(14, W * .028));
   const cx = Math.max(0, (W - 1440) / 2), m = movil ? 20 : Math.min(84, W * .059);
   const L = cx + m, R = W - cx - m, r = movil ? 28 : Math.min(100, W * .07);
   const puntos = [];                       // [x, y] de cada nodo
-  const foto = caja($('.hero-img')), hero = caja($('.hero'));
+  const foto = caja($('.hero-img')), b = caja($('[data-fin]'));  // el trazo termina en [data-fin]
   let d, x = R;
 
   if (movil) {
@@ -38,15 +37,17 @@ function trazar() {
   const secs = $$('.s');
   secs.forEach((s, i) => {
     const c = caja(s), y = i ? c.y : c.y + (movil ? 60 : 90), fin = i === secs.length - 1;
-    const b = caja($('#enviar'));
     const nx = fin ? (movil ? L : b.x - 100 * Math.min(1, W / 1440)) : (x === R ? L : R);
     const k = nx > x ? 1 : -1;
     d += ` V ${y - r} Q ${x} ${y} ${x + k * r} ${y} H ${nx - k * r} Q ${nx} ${y} ${nx} ${y + r}`;
     if (fin) {
       const yb = b.y + b.h / 2, q = Math.min(r, 70, Math.abs(b.x + 20 - nx));
       d += ` V ${yb - q} Q ${nx} ${yb} ${nx + q} ${yb} H ${b.x + 30}`;
-    } else if (s.id === 'comunicados') $$('.nota', s).forEach(n => { const q = caja(n); puntos.push([nx, q.y + q.h / 2, n]); });  // una parada por comunicado
-    else puntos.push([nx, y + c.h * (movil ? .5 : .47)]);
+    } else {
+      const paradas = $$('.parada', s);      // listas: una parada por elemento
+      if (paradas.length) paradas.forEach(n => { const q = caja(n); puntos.push([nx, q.y + q.h / 2, n]); });
+      else puntos.push([nx, y + c.h * (movil ? .5 : .47)]);
+    }
     x = nx;
   });
 
@@ -56,8 +57,9 @@ function trazar() {
   path.style.strokeDasharray = largo + 1;
 
   // Relación avance ↔ altura, suavizada para que los tramos horizontales también avancen con el scroll
-  const paso = 40, n = Math.ceil(largo / paso), ys = [];
-  for (let i = 0; i <= n; i++) ys.push(path.getPointAtLength(Math.min(largo, i * paso)).y);
+  const paso = 30, n = Math.ceil(largo / paso), pts = [];
+  for (let i = 0; i <= n; i++) pts.push(path.getPointAtLength(Math.min(largo, i * paso)));
+  const ys = pts.map(p => p.y);
   const v = Math.round(W / paso / 2);
   mapa = ys.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - v); j <= Math.min(n, i + v); j++) { s += ys[j]; c++; } return [i * paso, s / c]; });
 
@@ -67,7 +69,7 @@ function trazar() {
     [['n1', ancho * .9], ['n2', ancho * .47]].forEach(([c, rad]) => { const o = document.createElementNS(NS, 'circle'); o.setAttribute('class', c); o.setAttribute('cx', px); o.setAttribute('cy', py); o.setAttribute('r', rad); g.append(o); });
     svg.append(g);
     let mejor = 0, dist = 1e9;
-    for (let l = 0; l <= largo; l += 20) { const p = path.getPointAtLength(l), e = Math.hypot(p.x - px, p.y - py); if (e < dist) { dist = e; mejor = l; } }
+    pts.forEach((p, i) => { const e = Math.hypot(p.x - px, p.y - py); if (e < dist) { dist = e; mejor = i * paso; } });
     return { g, l: mejor, el };
   });
   pintar();
@@ -86,10 +88,15 @@ function pintar() {
   nodos.forEach(n => { const on = actual >= n.l - 10; n.g.classList.toggle('on', on); n.el?.classList.toggle('on', on); });
 }
 
+function avanzar(real) {
+  const falta = meta() - actual;
+  if (Math.abs(falta) > .5) { actual = quieto ? largo : actual + falta * (1 - Math.exp(-real * 5)); pintar(); }
+}
+
 /* ---------- Abanico de ponentes ---------- */
 const fan = $('.fan'), cartas = $$('.fan li'), pausa = $('.pause');
 const SEP = 12.5, TOTAL = SEP * cartas.length;
-let giro = 0, vel = 0, detenido = quieto, arriba = null, arrastre = null, visible = false, destino = null;
+let giro = 0, vel = 0, detenido = quieto, arriba = null, arrastre = null, visible = false, destino = null, arrastrado = false;
 const medirFan = () => {
   const w = cartas[0].offsetWidth;
   fan.style.setProperty('--r', Math.max(w * 3.6, innerWidth * .74) + 'px');
@@ -99,52 +106,57 @@ function colocar() {
   cartas.forEach((c, i) => { const a = angulo(i); c.style.transform = `rotate(${a}deg)`; c.style.zIndex = Math.round(a + TOTAL); });
 }
 function levantar(c) { if (c === arriba) return; arriba?.classList.remove('up'); arriba = c; c?.classList.add('up'); }
-pausa.classList.toggle('off', detenido);
-pausa.onclick = () => { detenido = !detenido; pausa.classList.toggle('off', detenido); pausa.setAttribute('aria-label', detenido ? 'Reanudar el abanico' : 'Pausar el abanico'); };
-cartas.forEach((c, i) => {
-  c.addEventListener('pointerenter', e => e.pointerType === 'mouse' && !arrastre && levantar(c));
-  c.addEventListener('focusin', () => { if ($('button', c).matches(':focus-visible')) { levantar(c); destino = giro - angulo(i); } });
-  c.addEventListener('focusout', () => { levantar(null); destino = null; });
-});
-fan.addEventListener('pointerleave', () => { if (!arrastre) levantar(null); });
-fan.addEventListener('pointerdown', e => { if (!e.target.closest('.pause')) arrastre = { x: e.clientX, g: giro, mov: 0, c: e.target.closest('li') }; });
-addEventListener('pointermove', e => {
-  if (!arrastre) return;
-  const dx = e.clientX - arrastre.x; arrastre.mov = Math.max(arrastre.mov, Math.abs(dx));
-  if (arrastre.mov > 6) { fan.classList.add('drag'); levantar(null); const antes = giro; giro = arrastre.g + dx * .06; vel = (giro - antes) * 60; }
-});
-const soltar = e => {
-  if (!arrastre) return;
-  if (e.type === 'pointerup' && arrastre.mov <= 6 && e.pointerType !== 'mouse') levantar(arriba === arrastre.c ? null : arrastre.c);
-  arrastre = null; fan.classList.remove('drag');
-};
-addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
-new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fan);
+function girar(dt) {
+  if (!visible) return;
+  if (destino !== null) giro += (destino - giro) * (quieto ? 1 : 1 - Math.exp(-dt * 6));
+  else if (!arrastre) { const obj = detenido || arriba ? 0 : -3.2; vel += (obj - vel) * (1 - Math.exp(-dt * 4)); giro += vel * dt; }
+  colocar();
+}
+if (fan) {
+  pausa.classList.toggle('off', detenido);
+  pausa.onclick = () => { detenido = !detenido; pausa.classList.toggle('off', detenido); pausa.setAttribute('aria-label', detenido ? 'Reanudar el abanico' : 'Pausar el abanico'); };
+  cartas.forEach((c, i) => {
+    c.addEventListener('pointerenter', e => e.pointerType === 'mouse' && !arrastre && levantar(c));
+    c.addEventListener('focusin', () => { if ($('button', c).matches(':focus-visible')) { levantar(c); destino = giro - angulo(i); } });
+    // En la página del Encuentro, cada carta lleva a la semblanza del ponente
+    c.addEventListener('click', e => { const id = $('button', c).dataset.ir, d = id && document.getElementById(id); if (d && !arrastrado) { d.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'center' }); d.classList.add('vista'); setTimeout(() => d.classList.remove('vista'), 2600); } });
+    c.addEventListener('focusout', () => { levantar(null); destino = null; });
+  });
+  fan.addEventListener('pointerleave', () => { if (!arrastre) levantar(null); });
+  fan.addEventListener('pointerdown', e => { if (!e.target.closest('.pause')) arrastre = { x: e.clientX, g: giro, mov: 0, c: e.target.closest('li') }; });
+  addEventListener('pointermove', e => {
+    if (!arrastre) return;
+    const dx = e.clientX - arrastre.x; arrastre.mov = Math.max(arrastre.mov, Math.abs(dx));
+    if (arrastre.mov > 6) { fan.classList.add('drag'); levantar(null); const antes = giro; giro = arrastre.g + dx * .06; vel = (giro - antes) * 60; }
+  });
+  const soltar = e => {
+    if (!arrastre) return;
+    if (e.type === 'pointerup' && arrastre.mov <= 6 && e.pointerType !== 'mouse') levantar(arriba === arrastre.c ? null : arrastre.c);
+    arrastrado = arrastre.mov > 6; arrastre = null; fan.classList.remove('drag');
+  };
+  addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fan);
+}
 
 /* ---------- Bucle de animación ---------- */
 let antes = performance.now();
 function cuadro(t) {
   const real = Math.max(0, (t - antes) / 1000), dt = Math.min(.05, real); antes = t;
-  const falta = meta() - actual;
-  if (Math.abs(falta) > .5) { actual = quieto ? largo : actual + falta * (1 - Math.exp(-real * 5)); pintar(); }
-  if (visible) {
-    if (destino !== null) giro += (destino - giro) * (quieto ? 1 : 1 - Math.exp(-dt * 6));
-    else if (!arrastre) { const obj = detenido || arriba ? 0 : -3.2; vel += (obj - vel) * (1 - Math.exp(-dt * 4)); giro += vel * dt; }
-    colocar();
-  }
+  if (svg) avanzar(real);
+  if (fan) girar(dt);
   requestAnimationFrame(cuadro);
 }
 let espera;
-const medir = () => { medirFan(); trazar(); };
+const medir = () => { if (fan) medirFan(); if (svg) trazar(); };
 new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(medir, 80); }).observe(main);
-medir(); colocar();
+medir(); if (fan) colocar();
 document.fonts?.ready.then(medir);
 requestAnimationFrame(cuadro);
 
 /* ---------- Formulario ----------
    Abre WhatsApp con el mensaje y los datos ya escritos; la persona solo pulsa enviar. */
 const WHATSAPP = 'https://wa.me/5219987586060';
-$('#form').addEventListener('submit', e => {
+$('#form')?.addEventListener('submit', e => {
   e.preventDefault();
   const d = new FormData(e.target), v = k => d.get(k).trim();
   const texto = [

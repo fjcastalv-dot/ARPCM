@@ -12,7 +12,6 @@ Abrir http://localhost:4173
 
 ## Pendiente
 
-- Conectar el envío del formulario "Quiero Afiliarme" (hoy no envía datos).
 - Zona "Soy Socio" con usuario y contraseña por socio. Requiere servidor: nunca proteger contenido solo con JavaScript ni guardar contraseñas en este repositorio.
 - Páginas internas. Eventos, Soy Socio, los comunicados y el Aviso de Privacidad enlazan al sitio anterior.
 - Sustituir las fotos por originales de mayor resolución.

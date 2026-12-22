@@ -45,7 +45,8 @@ function trazar() {
     if (fin) {
       const yb = b.y + b.h / 2, q = Math.min(r, 70, Math.abs(b.x + 20 - nx));
       d += ` V ${yb - q} Q ${nx} ${yb} ${nx + q} ${yb} H ${b.x + 30}`;
-    } else puntos.push([nx, y + c.h * (movil ? .5 : .47)]);
+    } else if (s.id === 'comunicados') $$('.nota', s).forEach(n => { const q = caja(n); puntos.push([nx, q.y + q.h / 2, n]); });  // una parada por comunicado
+    else puntos.push([nx, y + c.h * (movil ? .5 : .47)]);
     x = nx;
   });
 
@@ -61,13 +62,13 @@ function trazar() {
   mapa = ys.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - v); j <= Math.min(n, i + v); j++) { s += ys[j]; c++; } return [i * paso, s / c]; });
 
   $$('g', svg).forEach(g => g.remove());
-  nodos = puntos.map(([px, py]) => {
+  nodos = puntos.map(([px, py, el]) => {
     const g = document.createElementNS(NS, 'g');
     [['n1', ancho * .9], ['n2', ancho * .47]].forEach(([c, rad]) => { const o = document.createElementNS(NS, 'circle'); o.setAttribute('class', c); o.setAttribute('cx', px); o.setAttribute('cy', py); o.setAttribute('r', rad); g.append(o); });
     svg.append(g);
     let mejor = 0, dist = 1e9;
     for (let l = 0; l <= largo; l += 20) { const p = path.getPointAtLength(l), e = Math.hypot(p.x - px, p.y - py); if (e < dist) { dist = e; mejor = l; } }
-    return { g, l: mejor };
+    return { g, l: mejor, el };
   });
   pintar();
 }
@@ -82,7 +83,7 @@ function meta() {
 }
 function pintar() {
   path.style.strokeDashoffset = Math.max(0, largo - actual);
-  nodos.forEach(n => n.g.classList.toggle('on', actual >= n.l - 10));
+  nodos.forEach(n => { const on = actual >= n.l - 10; n.g.classList.toggle('on', on); n.el?.classList.toggle('on', on); });
 }
 
 /* ---------- Abanico de ponentes ---------- */
@@ -123,9 +124,9 @@ new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fan);
 /* ---------- Bucle de animación ---------- */
 let antes = performance.now();
 function cuadro(t) {
-  const dt = Math.min(.05, (t - antes) / 1000); antes = t;
+  const real = Math.max(0, (t - antes) / 1000), dt = Math.min(.05, real); antes = t;
   const falta = meta() - actual;
-  if (Math.abs(falta) > .5) { actual = quieto ? largo : actual + falta * (1 - Math.exp(-dt * 5)); pintar(); }
+  if (Math.abs(falta) > .5) { actual = quieto ? largo : actual + falta * (1 - Math.exp(-real * 5)); pintar(); }
   if (visible) {
     if (destino !== null) giro += (destino - giro) * (quieto ? 1 : 1 - Math.exp(-dt * 6));
     else if (!arrastre) { const obj = detenido || arriba ? 0 : -3.2; vel += (obj - vel) * (1 - Math.exp(-dt * 4)); giro += vel * dt; }
@@ -141,8 +142,25 @@ document.fonts?.ready.then(medir);
 requestAnimationFrame(cuadro);
 
 /* ---------- Formulario ----------
-   Todavía no envía nada: falta definir a dónde llegan las solicitudes. */
+   Abre WhatsApp con el mensaje y los datos ya escritos; la persona solo pulsa enviar. */
+const WHATSAPP = 'https://wa.me/5219987586060';
 $('#form').addEventListener('submit', e => {
   e.preventDefault();
-  $('[role=status]').textContent = 'Este formulario aún no está conectado: tus datos no se enviaron.';
+  const d = new FormData(e.target), v = k => d.get(k).trim();
+  const texto = [
+    '¡Hola! Me interesa afiliarme a la ARPCM. 😊',
+    'Les comparto mis datos:',
+    '',
+    `Nombre completo: ${v('nombre')}`,
+    `Celular: ${v('celular')}`,
+    `Correo electrónico: ${v('correo')}`,
+    `Empresa a la que representa: ${v('empresa')}`,
+    '',
+    '¡Quedo al pendiente, gracias!'
+  ].join('\n');
+  const url = `${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+  window.open(url, '_blank', 'noopener');
+  const a = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener', textContent: 'Abrir WhatsApp' });
+  a.style.textDecoration = 'underline';
+  $('[role=status]').replaceChildren('Tu mensaje está listo en WhatsApp, solo falta enviarlo. ¿No se abrió? ', a);
 });

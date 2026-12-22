@@ -44,9 +44,8 @@ function trazar() {
       const yb = b.y + b.h / 2, q = Math.min(r, 70, Math.abs(b.x + 20 - nx));
       d += ` V ${yb - q} Q ${nx} ${yb} ${nx + q} ${yb} H ${b.x + 30}`;
     } else {
-      const paradas = $$('.parada', s);      // listas: una parada por elemento
-      if (paradas.length) paradas.forEach(n => { const q = caja(n); puntos.push([nx, q.y + q.h / 2, n]); });
-      else puntos.push([nx, y + c.h * (movil ? .5 : .47)]);
+      const a = $('[data-nodo]', s), q = a && caja(a);   // un solo nodo por sección
+      puntos.push([nx, q ? q.y + q.h / 2 : y + c.h * (movil ? .5 : .47)]);
     }
     x = nx;
   });
@@ -64,13 +63,13 @@ function trazar() {
   mapa = ys.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - v); j <= Math.min(n, i + v); j++) { s += ys[j]; c++; } return [i * paso, s / c]; });
 
   $$('g', svg).forEach(g => g.remove());
-  nodos = puntos.map(([px, py, el]) => {
+  nodos = puntos.map(([px, py]) => {
     const g = document.createElementNS(NS, 'g');
     [['n1', ancho * .9], ['n2', ancho * .47]].forEach(([c, rad]) => { const o = document.createElementNS(NS, 'circle'); o.setAttribute('class', c); o.setAttribute('cx', px); o.setAttribute('cy', py); o.setAttribute('r', rad); g.append(o); });
     svg.append(g);
     let mejor = 0, dist = 1e9;
     pts.forEach((p, i) => { const e = Math.hypot(p.x - px, p.y - py); if (e < dist) { dist = e; mejor = i * paso; } });
-    return { g, l: mejor, el };
+    return { g, l: mejor };
   });
   pintar();
 }
@@ -85,7 +84,7 @@ function meta() {
 }
 function pintar() {
   path.style.strokeDashoffset = Math.max(0, largo - actual);
-  nodos.forEach(n => { const on = actual >= n.l - 10; n.g.classList.toggle('on', on); n.el?.classList.toggle('on', on); });
+  nodos.forEach(n => { const on = actual >= n.l - 10; n.g.classList.toggle('on', on); });
 }
 
 function avanzar(real) {
@@ -94,7 +93,7 @@ function avanzar(real) {
 }
 
 /* ---------- Abanico de ponentes ---------- */
-const fan = $('.fan'), cartas = $$('.fan li'), pausa = $('.pause');
+const fan = $('.fan'), cartas = $$('.fan li'), pausa = $('.fan .pause');
 const SEP = 12.5, TOTAL = SEP * cartas.length;
 let giro = 0, vel = 0, detenido = quieto, arriba = null, arrastre = null, visible = false, destino = null, arrastrado = false;
 const medirFan = () => {
@@ -136,6 +135,39 @@ if (fan) {
   };
   addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fan);
+}
+
+/* ---------- Cintas de logos: se duplica la lista para que el giro no tenga corte ---------- */
+$$('.cinta ul').forEach(ul => {
+  if (quieto) return;
+  [...ul.children].forEach(li => { const c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); $('img', c).alt = ''; ul.append(c); });
+  const ritmo = () => ul.style.setProperty('--t', ul.scrollWidth / 2 / 55 + 's');   // 55 px por segundo
+  ritmo(); addEventListener('resize', ritmo);
+});
+$$('[data-cintas]').forEach(b => {
+  if (quieto) return b.remove();
+  b.onclick = () => { const q = b.closest('section').classList.toggle('quieta'); b.classList.toggle('off', q); b.setAttribute('aria-label', q ? 'Reanudar los logos' : 'Pausar los logos'); };
+});
+
+/* ---------- Expresidentes: cuerda de fotos ----------
+   La foto en turno recupera su color; las demás quedan en sepia. */
+const cuerda = $('.cuerda');
+if (cuerda) {
+  const fotos = $$('li', cuerda), [ant, sig] = $$('.flechas button');
+  let tira = null;
+  const turno = () => {
+    const max = cuerda.scrollWidth - cuerda.clientWidth, p = max > 0 ? cuerda.scrollLeft / max : 0;
+    const n = Math.round(p * (fotos.length - 1));
+    fotos.forEach((f, i) => f.classList.toggle('on', i === n));
+    ant.disabled = p < .005; sig.disabled = p > .995;
+  };
+  const mover = k => cuerda.scrollBy({ left: k * fotos[0].offsetWidth * Math.max(1, Math.floor(cuerda.clientWidth / fotos[0].offsetWidth) - 1), behavior: quieto ? 'auto' : 'smooth' });
+  ant.onclick = () => mover(-1); sig.onclick = () => mover(1);
+  cuerda.addEventListener('scroll', turno, { passive: true }); addEventListener('resize', turno);
+  cuerda.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') tira = { x: e.clientX, s: cuerda.scrollLeft }; });
+  addEventListener('pointermove', e => { if (tira) { cuerda.classList.add('drag'); cuerda.scrollLeft = tira.s - (e.clientX - tira.x); } });
+  addEventListener('pointerup', () => { tira = null; cuerda.classList.remove('drag'); });
+  turno();
 }
 
 /* ---------- Bucle de animación ---------- */

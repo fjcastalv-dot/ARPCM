@@ -1,0 +1,148 @@
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+/* ---------- Menú móvil ---------- */
+const burger = $('.burger'), menu = $('#menu');
+const abrir = v => { burger.setAttribute('aria-expanded', v); menu.classList.toggle('open', v); };
+burger.onclick = () => abrir(!menu.classList.contains('open'));
+menu.addEventListener('click', e => e.target.closest('a') && abrir(false));
+addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { abrir(false); burger.focus(); } });
+
+/* ---------- El trazo ----------
+   Se calcula a partir de la posición real de las secciones, así que se adapta a cualquier pantalla. */
+const main = $('#main'), svg = $('#trazo'), path = $('path', svg);
+const NS = 'http://www.w3.org/2000/svg';
+let largo = 0, mapa = [], nodos = [], actual = 0;
+
+function trazar() {
+  const M = main.getBoundingClientRect(), W = M.width;
+  const caja = el => { const b = el.getBoundingClientRect(); return { x: b.left - M.left, y: b.top - M.top, w: b.width, h: b.height, r: b.right - M.left, b: b.bottom - M.top }; };
+  const css = getComputedStyle(document.documentElement);
+  const movil = W <= 900;
+  const ancho = Math.min(40, Math.max(14, W * .028));
+  const cx = Math.max(0, (W - 1440) / 2), m = movil ? 20 : Math.min(84, W * .059);
+  const L = cx + m, R = W - cx - m, r = movil ? 28 : Math.min(100, W * .07);
+  const puntos = [];                       // [x, y] de cada nodo
+  const foto = caja($('.hero-img')), hero = caja($('.hero'));
+  let d, x = R;
+
+  if (movil) {
+    puntos.push([R, foto.y - 40]);
+    d = `M ${R} ${foto.y - 40}`;
+  } else {
+    const x0 = foto.x - Math.min(74, W * .051), y1 = foto.b + Math.min(90, W * .0625);
+    puntos.push([x0, foto.y + 50]);
+    d = `M ${x0} ${foto.y + 50} V ${y1 - r} Q ${x0} ${y1} ${x0 + r} ${y1} H ${R - r} Q ${R} ${y1} ${R} ${y1 + r}`;
+  }
+  const secs = $$('.s');
+  secs.forEach((s, i) => {
+    const c = caja(s), y = i ? c.y : c.y + (movil ? 60 : 90), fin = i === secs.length - 1;
+    const b = caja($('#enviar'));
+    const nx = fin ? (movil ? L : b.x - 100 * Math.min(1, W / 1440)) : (x === R ? L : R);
+    const k = nx > x ? 1 : -1;
+    d += ` V ${y - r} Q ${x} ${y} ${x + k * r} ${y} H ${nx - k * r} Q ${nx} ${y} ${nx} ${y + r}`;
+    if (fin) {
+      const yb = b.y + b.h / 2, q = Math.min(r, 70, Math.abs(b.x + 20 - nx));
+      d += ` V ${yb - q} Q ${nx} ${yb} ${nx + q} ${yb} H ${b.x + 30}`;
+    } else puntos.push([nx, y + c.h * (movil ? .5 : .47)]);
+    x = nx;
+  });
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${M.height}`);
+  path.setAttribute('d', d);
+  largo = path.getTotalLength();
+  path.style.strokeDasharray = largo + 1;
+
+  // Relación avance ↔ altura, suavizada para que los tramos horizontales también avancen con el scroll
+  const paso = 40, n = Math.ceil(largo / paso), ys = [];
+  for (let i = 0; i <= n; i++) ys.push(path.getPointAtLength(Math.min(largo, i * paso)).y);
+  const v = Math.round(W / paso / 2);
+  mapa = ys.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - v); j <= Math.min(n, i + v); j++) { s += ys[j]; c++; } return [i * paso, s / c]; });
+
+  $$('g', svg).forEach(g => g.remove());
+  nodos = puntos.map(([px, py]) => {
+    const g = document.createElementNS(NS, 'g');
+    [['n1', ancho * .9], ['n2', ancho * .47]].forEach(([c, rad]) => { const o = document.createElementNS(NS, 'circle'); o.setAttribute('class', c); o.setAttribute('cx', px); o.setAttribute('cy', py); o.setAttribute('r', rad); g.append(o); });
+    svg.append(g);
+    let mejor = 0, dist = 1e9;
+    for (let l = 0; l <= largo; l += 20) { const p = path.getPointAtLength(l), e = Math.hypot(p.x - px, p.y - py); if (e < dist) { dist = e; mejor = l; } }
+    return { g, l: mejor };
+  });
+  pintar();
+}
+function meta() {
+  if (quieto) return largo;
+  const top = -main.getBoundingClientRect().top;
+  if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) return largo;
+  const y = top + innerHeight * .72;
+  let a = 0, b = mapa.length - 1;
+  while (a < b) { const c = (a + b) >> 1; mapa[c][1] < y ? a = c + 1 : b = c; }
+  return Math.min(largo, mapa[a]?.[0] ?? 0);
+}
+function pintar() {
+  path.style.strokeDashoffset = Math.max(0, largo - actual);
+  nodos.forEach(n => n.g.classList.toggle('on', actual >= n.l - 10));
+}
+
+/* ---------- Abanico de ponentes ---------- */
+const fan = $('.fan'), cartas = $$('.fan li'), pausa = $('.pause');
+const SEP = 12.5, TOTAL = SEP * cartas.length;
+let giro = 0, vel = 0, detenido = quieto, arriba = null, arrastre = null, visible = false, destino = null;
+const medirFan = () => {
+  const w = cartas[0].offsetWidth;
+  fan.style.setProperty('--r', Math.max(w * 3.6, innerWidth * .74) + 'px');
+};
+const angulo = i => ((i * SEP + giro + TOTAL / 2) % TOTAL + TOTAL) % TOTAL - TOTAL / 2;
+function colocar() {
+  cartas.forEach((c, i) => { const a = angulo(i); c.style.transform = `rotate(${a}deg)`; c.style.zIndex = Math.round(a + TOTAL); });
+}
+function levantar(c) { if (c === arriba) return; arriba?.classList.remove('up'); arriba = c; c?.classList.add('up'); }
+pausa.classList.toggle('off', detenido);
+pausa.onclick = () => { detenido = !detenido; pausa.classList.toggle('off', detenido); pausa.setAttribute('aria-label', detenido ? 'Reanudar el abanico' : 'Pausar el abanico'); };
+cartas.forEach((c, i) => {
+  c.addEventListener('pointerenter', e => e.pointerType === 'mouse' && !arrastre && levantar(c));
+  c.addEventListener('focusin', () => { if ($('button', c).matches(':focus-visible')) { levantar(c); destino = giro - angulo(i); } });
+  c.addEventListener('focusout', () => { levantar(null); destino = null; });
+});
+fan.addEventListener('pointerleave', () => { if (!arrastre) levantar(null); });
+fan.addEventListener('pointerdown', e => { if (!e.target.closest('.pause')) arrastre = { x: e.clientX, g: giro, mov: 0, c: e.target.closest('li') }; });
+addEventListener('pointermove', e => {
+  if (!arrastre) return;
+  const dx = e.clientX - arrastre.x; arrastre.mov = Math.max(arrastre.mov, Math.abs(dx));
+  if (arrastre.mov > 6) { fan.classList.add('drag'); levantar(null); const antes = giro; giro = arrastre.g + dx * .06; vel = (giro - antes) * 60; }
+});
+const soltar = e => {
+  if (!arrastre) return;
+  if (e.type === 'pointerup' && arrastre.mov <= 6 && e.pointerType !== 'mouse') levantar(arriba === arrastre.c ? null : arrastre.c);
+  arrastre = null; fan.classList.remove('drag');
+};
+addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fan);
+
+/* ---------- Bucle de animación ---------- */
+let antes = performance.now();
+function cuadro(t) {
+  const dt = Math.min(.05, (t - antes) / 1000); antes = t;
+  const falta = meta() - actual;
+  if (Math.abs(falta) > .5) { actual = quieto ? largo : actual + falta * (1 - Math.exp(-dt * 5)); pintar(); }
+  if (visible) {
+    if (destino !== null) giro += (destino - giro) * (quieto ? 1 : 1 - Math.exp(-dt * 6));
+    else if (!arrastre) { const obj = detenido || arriba ? 0 : -3.2; vel += (obj - vel) * (1 - Math.exp(-dt * 4)); giro += vel * dt; }
+    colocar();
+  }
+  requestAnimationFrame(cuadro);
+}
+let espera;
+const medir = () => { medirFan(); trazar(); };
+new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(medir, 80); }).observe(main);
+medir(); colocar();
+document.fonts?.ready.then(medir);
+requestAnimationFrame(cuadro);
+
+/* ---------- Formulario ----------
+   Todavía no envía nada: falta definir a dónde llegan las solicitudes. */
+$('#form').addEventListener('submit', e => {
+  e.preventDefault();
+  $('[role=status]').textContent = 'Este formulario aún no está conectado: tus datos no se enviaron.';
+});

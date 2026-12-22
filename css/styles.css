@@ -23,9 +23,25 @@ h3{font-size:25px;font-weight:800;letter-spacing:-.025em;line-height:1.2}
 /* Encabezado */
 .top{position:sticky;top:0;z-index:20;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:24px;height:92px;padding:0 clamp(20px,3.4vw,48px)}
 .brand img{height:58px;width:auto;max-width:none}
-.top nav{display:flex;align-items:center;gap:clamp(14px,1.8vw,28px);font-size:15px;font-weight:600}
+.top nav{display:flex;align-items:center;gap:clamp(14px,1.45vw,28px);font-size:15px;font-weight:600;white-space:nowrap}
 nav a:not(.btn):hover{color:var(--teal);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:8px;text-decoration-color:var(--rojo)}
 .burger{display:none}
+/* Dos globos frente a frente: cada pico sale hacia su lado, como una conversación */
+.charla{display:flex;gap:10px;margin-bottom:10px}
+.dice,.dice:hover{position:relative;border-radius:18px 18px 18px 0;font-size:16px;padding:13px 20px;white-space:nowrap;transition:translate .3s cubic-bezier(.2,1.5,.4,1)}
+.dice:first-child{background:var(--turquesa)}
+.dice:last-child{border-radius:18px 18px 0 18px}
+.dice::after{content:"";position:absolute;left:0;top:calc(100% - 1px);width:20px;height:14px;background:inherit;clip-path:path("M0 0H20C18 7 10 13 0 14Z")}
+.dice:last-child::after{left:auto;right:0;transform:scaleX(-1)}
+.dice:hover{translate:0 -4px}
+/* Dos globos frente a frente: cada pico sale hacia su lado, como una conversación */
+.charla{display:flex;gap:10px;margin-bottom:10px}
+.dice,.dice:hover{position:relative;border-radius:18px 18px 18px 0;font-size:16px;padding:13px 20px;white-space:nowrap;transition:translate .3s cubic-bezier(.2,1.5,.4,1)}
+.dice:first-child{background:var(--turquesa)}
+.dice:last-child,.dice:last-child:hover{border-radius:18px 18px 0 18px}
+.dice::after{content:"";position:absolute;left:0;top:calc(100% - 1px);width:20px;height:14px;background:inherit;clip-path:path("M0 0H20C18 7 10 13 0 14Z")}
+.dice:last-child::after{left:auto;right:0;transform:scaleX(-1)}
+.dice:hover{translate:0 -4px}
 
 /* Capas: fondo (0) < trazo (1) < contenido (2) */
 main{position:relative;overflow:clip}
@@ -70,8 +86,16 @@ section{position:relative}
 .hero.foto.interna h1{max-width:none;margin:0;font-size:clamp(42px,7vw,112px)}
 .interna h1+p{color:#fff;font-size:clamp(18px,1.7vw,24px);line-height:1.4;max-width:820px;margin-top:18px}
 .interna .xxiv.izq{width:min(300px,60%);margin-bottom:14px}
+@media (min-width:901px){
+  /* Encuentro: logo y título en la misma línea, uno en cada extremo */
+  .duo{--k:.78}
+  .hero.foto.interna.duo .wrap{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:4vw}
+  .duo .xxiv.izq{width:clamp(210px,22vw,430px);margin:0}
+  .hero.foto.interna.duo h1{font-size:clamp(40px,4.9vw,104px);white-space:nowrap;line-height:1}
+  /* Comunicados: la foto arranca justo arriba del logo, sin el muro vacío */
+  .convenio{--k:.8}.convenio .bg img{object-position:50% min(0px,max(-14.6vw,calc(max(520px,min(60vw,100svh - 92px)) - 65vw)))}
+}
 .hero.foto.inicio h1{font-size:clamp(38px,4.6vw,78px);max-width:17em}
-.inicio .btn{position:absolute;right:calc(var(--margen) + 52px);bottom:calc(clamp(36px,4.2vw,64px) + 4.6vw);margin:0}
 
 /* La foto de Inicio se ancla a las cabezas (30vw = altura sobre la última fila): nunca se recortan caras */
 @media (min-width:901px){.inicio{--k:.72}.inicio .bg img{object-position:50% max(-30vw,calc(max(520px,min(60vw,100svh - 92px)) - 75vw))}}
@@ -329,7 +353,9 @@ form .btn,.gigante{border-radius:99px}
 .gigante{font-size:clamp(30px,5.2vw,75px);font-weight:900;letter-spacing:-.045em;padding:.42em .85em .5em}
 .gigante:hover{border-radius:99px;background:#c4162a}
 
-@media (max-width:1180px){
+@media (max-width:1500px){.top nav{font-size:14px;gap:14px}.dice,.dice:hover{font-size:14.5px;padding:12px 15px}.charla{gap:8px}}
+@media (max-width:1340px){
+  .dice,.dice:hover{font-size:17px;padding:14px 22px}.charla{gap:12px}
   .burger{display:grid;gap:8px;width:48px;height:48px;place-content:center;border:0;background:none;cursor:pointer}
   .burger i{width:28px;height:4px;border-radius:4px;background:var(--rojo);transition:transform .25s}
   .burger[aria-expanded=true] i:first-child{transform:translateY(6px) rotate(45deg)}
@@ -369,7 +395,6 @@ form .btn,.gigante{border-radius:99px}
   .hero.foto.inicio{height:auto;min-height:0}.inicio .bg img{height:75vw!important}   /* en celular la foto va completa: caben todos */
   .hero.foto.inicio .wrap{height:auto;padding-top:calc(75vw + 6px)}
   .inicio .bg::after{background:linear-gradient(to bottom,#27969f00 56vw,#0b6d78 74.6vw)!important}
-  .inicio .btn{position:static;margin-top:26px}
   .mitad,.mitad.inv{grid-template-columns:1fr;min-height:0}.mitad.inv .toma{order:0}
   .toma{aspect-ratio:1/1}.toma figcaption,.mitad.inv figcaption{left:44px;right:44px;bottom:34px}.toma figcaption span{font-size:14px}
   .dicho,.mitad.inv .dicho{padding:64px 24px 72px 56px}

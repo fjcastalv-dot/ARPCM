@@ -300,6 +300,22 @@ span.cara{background:var(--turquesa);color:#fff;font-weight:900;letter-spacing:-
 .galeria a{display:block;break-inside:avoid;margin-bottom:16px;overflow:hidden;border-radius:22px}
 .galeria img{width:100%;transition:transform .5s}
 .galeria a:hover img{transform:scale(1.04)}
+.galeria a{cursor:zoom-in}
+
+/* Visor: la foto se amplía dentro de la misma página */
+.visor{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:#fff;overflow:hidden}
+.visor::backdrop{background:#0b3a44f0}
+.visor[open]{display:grid;place-items:center}
+.visor img{max-width:min(calc(100vw - 200px),1400px);max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);width:auto;height:auto;border-radius:22px;animation:ampliar .28s cubic-bezier(.16,.8,.3,1)}
+@keyframes ampliar{from{opacity:0;transform:scale(.94)}}
+.visor button{position:absolute;display:grid;place-items:center;width:56px;height:56px;border:0;border-radius:50%;background:#fff;color:var(--teal);cursor:pointer;transition:background .2s,color .2s}
+.visor button:hover{background:var(--rojo);color:#fff}
+.visor button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.visor .cerrar{top:22px;right:22px;background:var(--rojo);color:#fff}.visor .cerrar:hover{background:#fff;color:var(--rojo)}
+.visor .ant{left:22px;top:calc(50% - 28px)}.visor .sig{right:22px;top:calc(50% - 28px)}
+.visor p{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-weight:700;margin:0;pointer-events:none}
+@media (max-width:900px){.visor img{max-width:calc(100vw - 24px);max-height:calc(100dvh - 210px);border-radius:16px}.visor .ant,.visor .sig{top:auto;bottom:22px}.visor p{bottom:38px}}
+@media (prefers-reduced-motion:reduce){.visor img{animation:none}}
 
 .evento{display:block;background:linear-gradient(120deg,#27969F,var(--teal));color:#fff;border-radius:90px 90px 90px 0;padding:clamp(32px,5vw,72px);transition:border-radius .3s}
 .evento:hover{border-radius:90px 90px 0 90px}

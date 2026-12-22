@@ -252,3 +252,32 @@ $('#form')?.addEventListener('submit', e => {
   a.style.textDecoration = 'underline';
   $('[role=status]').replaceChildren('Tu mensaje está listo en WhatsApp, solo falta enviarlo. ¿No se abrió? ', a);
 });
+
+/* ---------- Visor de fotos ----------
+   Amplía las fotos de la galería dentro de la página. Se cierra con la X, con Esc o tocando fuera. */
+const fotos = $$('.galeria a');
+if (fotos.length) {
+  const visor = document.createElement('dialog'), ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  visor.className = 'visor'; visor.setAttribute('aria-label', 'Foto ampliada');
+  visor.innerHTML = `<img alt=""><button type="button" class="ant" aria-label="Foto anterior">${ico('M15 4 7 12l8 8')}</button><button type="button" class="sig" aria-label="Foto siguiente">${ico('m9 4 8 8-8 8')}</button><button type="button" class="cerrar" aria-label="Cerrar">${ico('M5 5l14 14M19 5 5 19')}</button><p aria-live="polite"></p>`;
+  document.body.append(visor);
+  let n = 0, x0 = null;
+  const ver = i => {
+    n = (i + fotos.length) % fotos.length;
+    const im = $('img', visor), nueva = im.cloneNode();
+    nueva.src = fotos[n].href; nueva.alt = $('img', fotos[n]).alt; im.replaceWith(nueva);
+    $('p', visor).textContent = `${n + 1} de ${fotos.length}`;
+  };
+  fotos.forEach((a, i) => a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); ver(i); visor.showModal(); $('.cerrar', visor).focus(); document.documentElement.style.overflow = 'hidden';
+  }));
+  visor.addEventListener('close', () => { document.documentElement.style.overflow = ''; fotos[n].focus({ preventScroll: true }); });
+  visor.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b?.matches('.ant')) ver(n - 1); else if (b?.matches('.sig')) ver(n + 1); else if (b || e.target === visor) visor.close();
+  });
+  visor.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') ver(n - 1); if (e.key === 'ArrowRight') ver(n + 1); });
+  visor.addEventListener('pointerdown', e => { x0 = e.pointerType === 'touch' ? e.clientX : null; });
+  visor.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0; if (x0 !== null && Math.abs(dx) > 50) ver(n + (dx < 0 ? 1 : -1)); x0 = null; });
+}

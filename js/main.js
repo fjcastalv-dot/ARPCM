@@ -9,9 +9,21 @@ burger.onclick = () => abrir(!menu.classList.contains('open'));
 menu.addEventListener('click', e => { if (e.target.closest('a')) abrir(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { abrir(false); burger.focus(); } });
 
-/* La cápsula se adelgaza al bajar */
-const capsula = $('.top'), adelgazar = () => capsula.classList.toggle('baja', scrollY > 80);
-addEventListener('scroll', adelgazar, { passive: true }); adelgazar();
+/* La cápsula se oculta al bajar y reaparece al subir, al acercar el mouse a la orilla de arriba o al usar el teclado */
+const capsula = $('.top');
+let previo = scrollY;
+const ocultar = v => capsula.classList.toggle('oculta', v && !menu.classList.contains('open') && !capsula.matches(':hover') && !$(':focus-visible', capsula));
+const alDesplazar = () => {
+  const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));   // ignora el rebote de iOS
+  capsula.classList.toggle('baja', y > 80);
+  if (y < 120) ocultar(false);
+  else if (Math.abs(y - previo) < 6) return;      // movimientos mínimos no la hacen parpadear
+  else ocultar(y > previo);
+  previo = y;
+};
+addEventListener('scroll', alDesplazar, { passive: true }); alDesplazar();
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.clientY < 70) ocultar(false); }, { passive: true });
+capsula.addEventListener('focusin', () => ocultar(false));
 
 /* ---------- El trazo ----------
    Se calcula a partir de la posición real de las secciones, así que se adapta a cualquier pantalla. */

@@ -21,7 +21,8 @@ h3{font-size:25px;font-weight:800;letter-spacing:-.025em;line-height:1.2}
 .btn:hover{border-radius:18px 18px 0 18px}
 
 /* Encabezado: cápsula que flota sobre la foto y se adelgaza al bajar */
-.top{position:fixed;top:20px;left:32px;right:32px;z-index:20;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;height:92px;padding:0 20px 0 32px;border-radius:30px;box-shadow:0 14px 40px #0b2f3a33;transition:height .35s cubic-bezier(.16,.8,.3,1),top .35s cubic-bezier(.16,.8,.3,1)}
+.top{position:fixed;top:20px;left:32px;right:32px;z-index:20;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;height:92px;padding:0 20px 0 32px;border-radius:30px;box-shadow:0 14px 40px #0b2f3a33;transition:height .35s cubic-bezier(.16,.8,.3,1),top .35s cubic-bezier(.16,.8,.3,1),translate .6s cubic-bezier(.22,.8,.26,1),opacity .45s ease}
+.top.oculta{translate:0 calc(-100% - 40px);opacity:0;transition:height .35s cubic-bezier(.16,.8,.3,1),top .35s cubic-bezier(.16,.8,.3,1),translate .55s cubic-bezier(.5,0,.4,1),opacity .4s ease .1s}
 .brand img{height:58px;width:auto;max-width:none;transition:height .35s cubic-bezier(.16,.8,.3,1)}
 .top.baja{top:12px;height:72px}.top.baja .brand img{height:46px}
 .top nav{display:flex;align-items:center;gap:4px;font-size:16px;font-weight:600;white-space:nowrap}

@@ -73,8 +73,8 @@ section{position:relative}
 .hero.foto.inicio h1{font-size:clamp(38px,4.6vw,78px);max-width:17em}
 .inicio .btn{position:absolute;right:calc(var(--margen) + 52px);bottom:calc(clamp(36px,4.2vw,64px) + 4.6vw);margin:0}
 
-/* La foto de Inicio se ancla a las cabezas (26vw = altura sobre la última fila): nunca se recortan caras */
-@media (min-width:901px){.inicio{--k:.8}.inicio .bg img{object-position:50% max(-26vw,calc(max(520px,min(60vw,100svh - 92px)) - 75vw))}}
+/* La foto de Inicio se ancla a las cabezas (30vw = altura sobre la última fila): nunca se recortan caras */
+@media (min-width:901px){.inicio{--k:.72}.inicio .bg img{object-position:50% max(-30vw,calc(max(520px,min(60vw,100svh - 92px)) - 75vw))}}
 
 /* Portada de Eventos: muro de fotos bajo un velo turquesa; la luz sigue al cursor (ver iluminar en main.js) */
 .collage{--mx:74%;--my:36%}
@@ -366,8 +366,9 @@ form .btn,.gigante{border-radius:99px}
   .tira ol{gap:16px;padding-inline:60px 40px}.tira button{width:62px}
   .hero.foto.interna{height:min(135vw,calc(88svh - 76px));min-height:430px}
   .hero.foto.interna .wrap{padding:0 52px 34px 20px}
-  .hero.foto.inicio{height:max(640px,165vw)}.inicio .bg img{height:66%!important}
-  .inicio .bg::after{background:linear-gradient(to top,#0b6d78 34%,#0b6d78c0 42%,#27969f00 58%)!important}
+  .hero.foto.inicio{height:auto;min-height:0}.inicio .bg img{height:75vw!important}   /* en celular la foto va completa: caben todos */
+  .hero.foto.inicio .wrap{height:auto;padding-top:calc(75vw + 6px)}
+  .inicio .bg::after{background:linear-gradient(to bottom,#27969f00 56vw,#0b6d78 74.6vw)!important}
   .inicio .btn{position:static;margin-top:26px}
   .mitad,.mitad.inv{grid-template-columns:1fr;min-height:0}.mitad.inv .toma{order:0}
   .toma{aspect-ratio:1/1}.toma figcaption,.mitad.inv figcaption{left:44px;right:44px;bottom:34px}.toma figcaption span{font-size:14px}

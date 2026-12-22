@@ -44,10 +44,10 @@ function trazar() {
     const c = caja(s), toma = $('.toma', s), fin = i === secs.length - 1;
     const ruta = $$('.ruta .cara', s);     // sección cuyas fotos van sobre el propio trazo, fila por fila
     if (ruta.length) {
-      const filas = [];
+      const filas = [], z = caja($('.ruta', s));
       ruta.forEach(f => { const q = caja(f), yc = q.y + q.h / 2, u = filas.at(-1); if (!u || Math.abs(u - yc) > 40) filas.push(yc); if (s.dataset.ruta) puntos.push([q.x + q.w / 2, yc, f.closest('li')]); });
       filas.forEach((yc, j) => {
-        const k = j % 2 ? -1 : 1, X = k > 0 ? R : L, q = Math.min(r, j ? (yc - filas[j - 1]) / 2 : r, ((filas[j + 1] ?? c.b) - yc) / 2);
+        const k = j % 2 ? -1 : 1, X = movil ? (k > 0 ? R : L) : k > 0 ? z.r - z.w * .03 : z.x + z.w * .03, q = Math.min(r, j ? (yc - filas[j - 1]) / 2 : r, ((filas[j + 1] ?? c.b) - yc) / 2);
         d += ` V ${yc - q} Q ${x} ${yc} ${x + k * q} ${yc} H ${X - k * q} Q ${X} ${yc} ${X} ${yc + q}`; x = X; tope = yc + q;
       });
       return;
@@ -270,9 +270,15 @@ $('#form')?.addEventListener('submit', e => {
   $('[role=status]').replaceChildren('Tu mensaje está listo en WhatsApp, solo falta enviarlo. ¿No se abrió? ', a);
 });
 
+/* ---------- Mesa de recuerdos: las fotos caen sobre la mesa al llegar a ellas ---------- */
+if (!quieto) {
+  const cae = new IntersectionObserver(es => es.filter(e => e.isIntersecting).forEach((e, i) => { cae.unobserve(e.target); setTimeout(() => e.target.classList.remove('cae'), i * 110); }), { threshold: .15 });
+  $$('.recuerdos a').forEach(a => { a.classList.add('cae'); cae.observe(a); });
+}
+
 /* ---------- Visor de fotos ----------
    Amplía las fotos de la galería dentro de la página. Se cierra con la X, con Esc o tocando fuera. */
-const fotos = $$('.galeria a');
+const fotos = $$('.recuerdos a');
 if (fotos.length) {
   const visor = document.createElement('dialog'), ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   visor.className = 'visor'; visor.setAttribute('aria-label', 'Foto ampliada');

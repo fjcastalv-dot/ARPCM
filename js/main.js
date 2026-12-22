@@ -216,10 +216,27 @@ if (ventana) {
 
 /* ---------- Bucle de animación ---------- */
 let antes = performance.now();
+/* ---------- Portada de Eventos ----------
+   Una copia nítida del muro se ve solo dentro de la luz, que sigue al cursor; sin cursor, recorre sola las fotos. */
+const muro = $('.muro'), sala = muro?.closest('.hero');
+let luz = null, rumbo = null, ultimoMov = -1e9;
+if (muro) {
+  const c = muro.cloneNode(true); c.classList.add('luz'); muro.after(c);
+  sala.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = sala.getBoundingClientRect(); rumbo = [e.clientX - r.left, e.clientY - r.top]; ultimoMov = performance.now(); }, { passive: true });
+}
+function iluminar(t, real) {
+  const w = sala.clientWidth, h = sala.clientHeight; if (scrollY > h) return;
+  if (t - ultimoMov > 3500) { if (quieto) return; rumbo = [w * (.5 + .4 * Math.cos(t * .00032)), h * (.5 + .36 * Math.sin(t * .00051))]; }
+  const k = 1 - Math.exp(-real * 6);
+  luz ??= [...rumbo]; luz[0] += (rumbo[0] - luz[0]) * k; luz[1] += (rumbo[1] - luz[1]) * k;
+  sala.style.setProperty('--mx', luz[0] + 'px'); sala.style.setProperty('--my', luz[1] + 'px');
+}
+
 function cuadro(t) {
   const real = Math.max(0, (t - antes) / 1000), dt = Math.min(.05, real); antes = t;
   if (svg) avanzar(real);
   if (fan) girar(dt);
+  if (muro) iluminar(t, real);
   requestAnimationFrame(cuadro);
 }
 let espera;

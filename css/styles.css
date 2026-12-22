@@ -77,22 +77,20 @@ section{position:relative}
 /* La foto de Inicio se ancla a las cabezas (26vw = altura sobre la última fila): nunca se recortan caras */
 @media (min-width:901px){.inicio{--k:.8}.inicio .bg img{object-position:50% max(-26vw,calc(max(520px,min(60vw,100svh - 92px)) - 75vw))}}
 
-/* Portada de Eventos: collage de ocho fotos, cada una anclada a las cabezas */
-.collage{--k:.46}
-.collage .bg::after{z-index:1}
-.collage .bg{display:grid;gap:6px;background:var(--teal);padding-right:calc(var(--margen) + 34px);grid-template-columns:repeat(12,1fr);grid-template-rows:1fr 1fr 1.2fr}   /* la franja derecha es del trazo: no tapa a nadie */
-.collage .bg span{position:relative;overflow:hidden}
-.collage .bg img{position:absolute;inset:0;object-position:50% 0;animation:none}
-.c-noche,.c-rosa,.c-grupo,.c-mondrian,.c-ponentes{grid-column:span 4}
-.c-panel,.c-escenario{grid-column:span 5}
-.c-playa{grid-column:10/13;grid-row:1/3}
+/* Portada de Eventos: muro de fotos bajo un velo turquesa; la luz sigue al cursor (ver iluminar en main.js) */
+.collage{--mx:74%;--my:36%}
+.muro{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,minmax(0,1fr));overflow:hidden}
+.collage .muro img{width:100%;height:100%!important;min-height:0;object-fit:cover;animation:none}
+.muro:not(.luz) img{filter:grayscale(.75) blur(1px)}
+.muro:not(.luz)::after{content:"";position:absolute;inset:0;background:#0b6d78ab}
+.muro.luz{--r:clamp(180px,23vw,430px);-webkit-mask:radial-gradient(circle var(--r) at var(--mx) var(--my),#000 30%,transparent);mask:radial-gradient(circle var(--r) at var(--mx) var(--my),#000 30%,transparent)}
+.collage .bg::after{background:radial-gradient(ellipse 40% 30% at 50% 50%,#0b6d78e0 30%,transparent),linear-gradient(to top,#0b6d78 2%,transparent 26%)!important}
+.hero.foto.interna.collage .wrap{align-items:center;justify-content:center;padding:0 clamp(20px,6vw,110px)}
+.hero.foto.interna.collage h1{font-size:clamp(68px,13.5vw,250px);line-height:1;text-align:center}
 @media (max-width:900px){
-  .hero.foto.interna.collage{height:155vw}
-  .collage .bg{gap:4px;padding-right:34px;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr) 1.6fr}
-  .c-panel{order:-2}.c-panel,.c-mondrian,.c-grupo{grid-column:1/-1}
-  .c-playa{grid-column:5/7;grid-row:2/4}
-  .c-escenario,.c-rosa{order:-1;grid-column:1/5}
-  .c-noche,.c-ponentes{grid-column:span 3}.c-noche,.c-ponentes{order:1}.c-mondrian{order:2}.c-grupo{order:3}
+  .hero.foto.interna.collage{height:min(185vw,calc(100svh - 76px))}
+  .muro{grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,minmax(0,1fr))}
+  .collage .bg::after{background:radial-gradient(ellipse 78% 20% at 50% 50%,#0b6d78e0 30%,transparent),linear-gradient(to top,#0b6d78 2%,transparent 20%)!important}
 }
 
 /* Mitades: foto de un lado, texto del otro; el trazo es la costura entre los dos (ver trazar en main.js) */
@@ -296,9 +294,10 @@ span.cara{background:var(--turquesa);color:#fff;font-weight:900;letter-spacing:-
 .agenda li{display:grid;grid-template-columns:200px 1fr;align-items:center;gap:20px;background:var(--claro);border-radius:36px 36px 36px 0;padding:22px 36px}
 .agenda time{font-weight:800;color:var(--teal);font-size:19px}
 .agenda h3{font-size:clamp(21px,2.1vw,30px);font-weight:900;letter-spacing:-.035em}
-.galeria{columns:3;column-gap:16px}
-.galeria a{display:block;break-inside:avoid;margin-bottom:16px;overflow:hidden;border-radius:22px}
-.galeria img{width:100%;transition:transform .5s}
+.galeria{position:relative;z-index:2;display:grid;gap:6px;background:var(--teal)}
+.galeria .fila{display:flex;gap:6px}
+.galeria a{display:block;flex:var(--r) 1 0;aspect-ratio:var(--r);min-width:0;overflow:hidden}
+.galeria img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;transition:transform .5s}
 .galeria a:hover img{transform:scale(1.04)}
 .galeria a{cursor:zoom-in}
 
@@ -353,7 +352,7 @@ form .btn,.gigante{border-radius:99px}
   .mesa{grid-template-columns:1fr 1fr;gap:28px 16px}.mesa h3{font-size:15px}
   .bios{columns:1}.bios li{grid-template-columns:92px 1fr;padding:22px;border-radius:40px 40px 40px 0}.bios img{width:92px;height:104px;border-radius:30px 30px 30px 0}
   .agenda li{grid-template-columns:1fr;gap:2px;padding:16px 24px}
-  .galeria{columns:2;column-gap:10px}.galeria a{margin-bottom:10px;border-radius:16px}
+  .galeria{grid-template-columns:1fr 1fr;gap:4px}.galeria .fila{display:contents}.galeria a{aspect-ratio:4/3}.galeria .fila:first-child a:first-child{grid-column:1/-1;aspect-ratio:16/9}
   .evento{border-radius:44px 44px 44px 0}
   .s.prota .wrap{grid-template-columns:1fr;gap:34px;padding:70px 24px 60px 52px}
   .marco{--r:40px;order:-1;max-width:330px;margin-bottom:28px}.prota .wrap>div:first-child{display:contents}

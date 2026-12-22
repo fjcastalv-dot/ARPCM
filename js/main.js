@@ -23,10 +23,14 @@ function trazar() {
   const cx = Math.max(0, (W - 1440) / 2), m = movil ? 20 : Math.min(84, W * .059);
   const L = cx + m, R = W - cx - m, r = movil ? 28 : Math.min(100, W * .07);
   const puntos = [];                       // [x, y] de cada nodo
-  const foto = caja($('.hero-img')), b = caja($('[data-fin]'));  // el trazo termina en [data-fin]
-  let d, x = R;
+  const portada = $('.hero.foto'), foto = caja($('.hero-img') || portada), b = caja($('[data-fin]'));  // el trazo termina en [data-fin]
+  let d, x = R, tope = -1e9;               // tope: altura desde la que ya puede empezar la siguiente curva
 
-  if (movil) {
+  if (portada) {                           // baja por la orilla derecha de la foto
+    const y0 = foto.y + foto.h * (portada.matches('.interna') ? .48 : .6);
+    puntos.push([R, y0]);
+    d = `M ${R} ${portada.matches('.interna') ? foto.y - 60 : y0}`;
+  } else if (movil) {
     puntos.push([R, foto.y - 40]);
     d = `M ${R} ${foto.y - 40}`;
   } else {
@@ -36,16 +40,33 @@ function trazar() {
   }
   const secs = $$('.s');
   secs.forEach((s, i) => {
-    const c = caja(s), y = i ? c.y : c.y + (movil ? 60 : 90), fin = i === secs.length - 1;
-    const nx = fin ? (movil ? L : b.x - 100 * Math.min(1, W / 1440)) : (x === R ? L : R);
-    const k = nx > x ? 1 : -1;
-    d += ` V ${y - r} Q ${x} ${y} ${x + k * r} ${y} H ${nx - k * r} Q ${nx} ${y} ${nx} ${y + r}`;
+    const c = caja(s), toma = $('.toma', s), fin = i === secs.length - 1;
+    const ruta = $$('.ruta .cara', s);     // sección cuyas fotos van sobre el propio trazo, fila por fila
+    if (ruta.length) {
+      const filas = [];
+      ruta.forEach(f => { const q = caja(f), yc = q.y + q.h / 2, u = filas.at(-1); if (!u || Math.abs(u - yc) > 40) filas.push(yc); if (s.dataset.ruta) puntos.push([q.x + q.w / 2, yc, f.closest('li')]); });
+      filas.forEach((yc, j) => {
+        const k = j % 2 ? -1 : 1, X = k > 0 ? R : L, q = Math.min(r, j ? (yc - filas[j - 1]) / 2 : r, ((filas[j + 1] ?? c.b) - yc) / 2);
+        d += ` V ${yc - q} Q ${x} ${yc} ${x + k * q} ${yc} H ${X - k * q} Q ${X} ${yc} ${X} ${yc + q}`; x = X; tope = yc + q;
+      });
+      return;
+    }
+    let y = i || toma ? c.y : c.y + (movil ? 60 : 90), nx = s.matches('.left') ? L : R;
+    if (fin) nx = movil ? L : b.x - 100 * Math.min(1, W / 1440);
+    if (toma) {                            // Mitades: el trazo es la costura entre la foto y el texto
+      const f = caja(toma);
+      if (movil) { y = f.b; nx = x === R ? L : R; s.dataset.lado = nx === L ? 'i' : 'd'; }
+      else nx = f.x < 1 ? f.r : f.x;
+    }
+    const k = nx > x ? 1 : -1, r2 = Math.min(r, Math.abs(nx - x) / 2);
+    const g = Math.min(r2, y - tope);
+    if (r2 > 1) d += ` V ${y - g} Q ${x} ${y} ${x + k * g} ${y} H ${nx - k * r2} Q ${nx} ${y} ${nx} ${y + r2}`;
     if (fin) {
       const yb = b.y + b.h / 2, q = Math.min(r, 70, Math.abs(b.x + 20 - nx));
       d += ` V ${yb - q} Q ${nx} ${yb} ${nx + q} ${yb} H ${b.x + 30}`;
     } else {
       const a = $('[data-nodo]', s), q = a && caja(a);   // un solo nodo por sección
-      puntos.push([nx, q ? q.y + q.h / 2 : y + c.h * (movil ? .5 : .47)]);
+      puntos.push([nx, q ? q.y + q.h / 2 : toma ? (y + c.b) / 2 : y + c.h * (movil ? .5 : .47)]);
     }
     x = nx;
   });
@@ -63,10 +84,12 @@ function trazar() {
   mapa = ys.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - v); j <= Math.min(n, i + v); j++) { s += ys[j]; c++; } return [i * paso, s / c]; });
 
   $$('g', svg).forEach(g => g.remove());
-  nodos = puntos.map(([px, py]) => {
-    const g = document.createElementNS(NS, 'g');
-    [['n1', ancho * .9], ['n2', ancho * .47]].forEach(([c, rad]) => { const o = document.createElementNS(NS, 'circle'); o.setAttribute('class', c); o.setAttribute('cx', px); o.setAttribute('cy', py); o.setAttribute('r', rad); g.append(o); });
-    svg.append(g);
+  nodos = puntos.map(([px, py, el]) => {
+    const g = el || document.createElementNS(NS, 'g');
+    if (!el) {
+      [['n1', ancho * .9], ['n2', ancho * .47]].forEach(([c, rad]) => { const o = document.createElementNS(NS, 'circle'); o.setAttribute('class', c); o.setAttribute('cx', px); o.setAttribute('cy', py); o.setAttribute('r', rad); g.append(o); });
+      svg.append(g);
+    }
     let mejor = 0, dist = 1e9;
     pts.forEach((p, i) => { const e = Math.hypot(p.x - px, p.y - py); if (e < dist) { dist = e; mejor = i * paso; } });
     return { g, l: mejor };
@@ -149,25 +172,45 @@ $$('[data-cintas]').forEach(b => {
   b.onclick = () => { const q = b.closest('section').classList.toggle('quieta'); b.classList.toggle('off', q); b.setAttribute('aria-label', q ? 'Reanudar los logos' : 'Pausar los logos'); };
 });
 
-/* ---------- Expresidentes: cuerda de fotos ----------
-   La foto en turno recupera su color; las demás quedan en sepia. */
-const cuerda = $('.cuerda');
-if (cuerda) {
-  const fotos = $$('li', cuerda), [ant, sig] = $$('.flechas button');
-  let tira = null;
-  const turno = () => {
-    const max = cuerda.scrollWidth - cuerda.clientWidth, p = max > 0 ? cuerda.scrollLeft / max : 0;
-    const n = Math.round(p * (fotos.length - 1));
-    fotos.forEach((f, i) => f.classList.toggle('on', i === n));
-    ant.disabled = p < .005; sig.disabled = p > .995;
+/* ---------- Expresidentes: una persona a la vez, avanza solo ---------- */
+const ventana = $('.ventana');
+if (ventana) {
+  const btns = $$('.tira button'), tira = $('.tira'), nombre = $('.nombre'), cols = $$('.anios i span'), pau = $('.flechas .pause');
+  const sec = $('.prota'), MS = 2000;   // tiempo de cada persona, en milisegundos
+  let n = -1, auto = !quieto, aVista = false, sobre = false, reloj = 0, ini = null;
+  const ver = (i, dir = 1) => {
+    i = (i + btns.length) % btns.length; if (i === n) return;
+    const b = btns[i], primero = n < 0; n = i; reloj = 0;
+    btns.forEach((x, k) => x.setAttribute('aria-pressed', k === i));
+    const [per, ...otros] = b.dataset.p.split('/').map(s => s.trim());
+    [...per.replace('-', '')].forEach((d, k) => { cols[k].style.transform = `translateY(${-d * 10}%)`; });
+    // foto: la nueva se descubre encima de la anterior
+    const f = $('.cara', b).cloneNode(true); if (f.dataset.grande) f.src = f.dataset.grande; ventana.classList.toggle('atras', dir < 0);
+    const viejas = [...ventana.children];
+    if (!primero && !quieto) f.classList.add('entra');
+    ventana.append(f);
+    const t = document.createElement('div');
+    t.append(Object.assign(document.createElement('h3'), { className: 'may', textContent: b.dataset.n }));
+    if (otros.length) t.append(Object.assign(document.createElement('b'), { textContent: '/ ' + otros.join(' / ') }));
+    const antes = [...nombre.children]; if (!primero && !quieto) t.classList.add('entra');
+    nombre.append(t); antes.forEach(e => { e.classList.add('sale'); setTimeout(() => e.remove(), quieto ? 0 : 240); });
+    f.offsetWidth; f.classList.remove('entra'); t.classList.remove('entra');
+    setTimeout(() => viejas.forEach(e => e.remove()), quieto ? 0 : 560);
+    tira.scrollTo({ left: b.offsetLeft - tira.clientWidth / 2 + b.offsetWidth / 2, behavior: quieto || primero ? 'auto' : 'smooth' });
   };
-  const mover = k => cuerda.scrollBy({ left: k * fotos[0].offsetWidth * Math.max(1, Math.floor(cuerda.clientWidth / fotos[0].offsetWidth) - 1), behavior: quieto ? 'auto' : 'smooth' });
-  ant.onclick = () => mover(-1); sig.onclick = () => mover(1);
-  cuerda.addEventListener('scroll', turno, { passive: true }); addEventListener('resize', turno);
-  cuerda.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') tira = { x: e.clientX, s: cuerda.scrollLeft }; });
-  addEventListener('pointermove', e => { if (tira) { cuerda.classList.add('drag'); cuerda.scrollLeft = tira.s - (e.clientX - tira.x); } });
-  addEventListener('pointerup', () => { tira = null; cuerda.classList.remove('drag'); });
-  turno();
+  const poner = v => { auto = v; reloj = 0; pau.classList.toggle('off', !v); pau.setAttribute('aria-label', v ? 'Pausar' : 'Reanudar'); nombre.setAttribute('aria-live', v ? 'off' : 'polite'); };
+  const ir = d => { poner(false); ver(n + d, d); };
+  const [ant, sig] = $$('.flechas button');
+  ant.onclick = () => ir(-1); sig.onclick = () => ir(1); pau.onclick = () => poner(!auto);
+  btns.forEach((b, i) => b.onclick = () => { poner(false); ver(i, i < n ? -1 : 1); });
+  sec.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); ir(d); } });
+  const marco = $('.marco');
+  marco.addEventListener('pointerenter', e => { sobre = e.pointerType === 'mouse'; }); marco.addEventListener('pointerleave', () => { sobre = false; });
+  marco.addEventListener('pointerdown', e => { ini = e.clientX; });
+  addEventListener('pointerup', e => { if (ini !== null && Math.abs(e.clientX - ini) > 40) ir(e.clientX < ini ? 1 : -1); ini = null; });
+  new IntersectionObserver(([e]) => { aVista = e.isIntersecting; }, { threshold: .4 }).observe(sec);
+  setInterval(() => { if (auto && aVista && !sobre && (reloj += 100) >= MS) ver(n + 1); }, 100);
+  poner(auto); ver(0);
 }
 
 /* ---------- Bucle de animación ---------- */
